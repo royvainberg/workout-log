@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>יומן אימונים – מסה</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0b3d66">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="יומן אימונים">
+<style>
+body{font-family:Arial,sans-serif;background:#f3f5f8;margin:0;color:#222}
+header{background:#0b3d66;color:#fff;padding:12px 16px}
+h1{margin:0;font-size:18px}
+.tabs{display:flex;gap:6px;padding:10px 16px;flex-wrap:wrap}
+.tabs button{padding:8px 14px;border:0;border-radius:6px;background:#dde5ee;cursor:pointer;font-size:14px}
+.tabs button.on{background:#0b3d66;color:#fff}
+main{padding:0 16px 30px;max-width:900px;margin:auto}
+.ex{background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
+.ex h3{margin:0 0 2px;font-size:15px}
+.meta{font-size:12px;color:#666}
+.sug{font-size:13px;background:#eaf4ea;border-right:4px solid #3a9d3a;padding:4px 8px;margin:6px 0}
+.sug.warn{background:#fff3e0;border-color:#e08a00}
+.sets{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.set{display:flex;gap:3px;align-items:center;font-size:12px}
+.set input{width:58px;padding:5px;border:1px solid #bbb;border-radius:4px;text-align:center}
+.save{background:#2e7d32;color:#fff;border:0;padding:10px 20px;border-radius:6px;font-size:15px;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+td,th{border:1px solid #ccc;padding:5px;text-align:center}
+th{background:#0b3d66;color:#fff}
+select,.sm{padding:6px;border-radius:5px;border:1px solid #bbb}
+details{margin:6px 0;font-size:13px}summary{cursor:pointer;color:#0b3d66;font-weight:bold}
+.cues{margin:4px 0;padding-right:20px}.cues li{margin-bottom:3px}details a{color:#0b3d66;margin-left:8px}
+.note{font-size:12px;color:#555;margin:6px 0}
+</style>
+</head>
+<body>
+<header><h1>יומן אימונים – מסה (12 שבועות)</h1></header>
+<div class="tabs" id="tabs"></div>
+<main id="main"></main>
+
+<script>
+const PLAN = {
+ A:{name:"A – חזה + גב",ex:[
+  ["לחיצת חזה בשיפוע (משקולות)",4,6,10,"חזה עליון – התרגיל המוביל"],
+  ["לחיצת חזה שטוחה (מוט/מכונה)",3,5,8,"כוח בסיסי"],
+  ["פרפר בכבל / Pec deck",2,12,15,"בידוד, עם מתיחה מלאה"],
+  ["מתח (או משיכה עליונה רחבה)",3,6,10,"הוסף משקל כשמגיעים לטווח העליון"],
+  ["משיכה עליונה בהחזקה צרה (V-grip)",3,8,12,"רוחב ועובי הגב"],
+  ["חתירה בתמיכת חזה / כבל",3,8,12,"גב אמצעי, בלי תנופה"],
+  ["Face pull",2,12,20,"גב עליון וכתף אחורית"]]},
+ B:{name:"B – רגליים + בטן",ex:[
+  ["סקוואט",3,5,8,"עומק מלא, תרגיל ראשי"],
+  ["דדליפט רומני",3,8,10,"המסטרינג וישבן"],
+  ["לאנג'ים בולגרי / מכבש רגליים",2,10,12,"נפח רגליים"],
+  ["כפיפת ברך שוכב",3,10,12,"המסטרינג"],
+  ["תאומים בעמידה",3,10,15,"הפסקה של שנייה בתחתית"],
+  ["כפיפת בטן בכבל",3,10,15,"עם עומס פרוגרסיבי"]]},
+ C:{name:"C – כתפיים + ידיים",ex:[
+  ["לחיצת כתפיים (משקולות)",3,6,10,"תרגיל ראשי"],
+  ["הרמות צד בכבל / משקולות",4,12,20,"כתף אמצעית – נפח גבוה"],
+  ["כתף אחורית (Reverse fly)",3,12,20,"בריאות כתף ועובי"],
+  ["דו-ראשי בשיפוע (משקולות)",3,8,12,"מתיחה מלאה"],
+  ["תלת-ראשי מעל הראש (כבל/משקולת)",3,8,12,"הראש הארוך – הנפח הגדול"],
+  ["פטישים",2,10,12,"ברכיאליס ותמסורת"],
+  ["פשיטת מרפק בכבל",2,10,15,"גימור"]]}
+};
+const CUES={
+"משיכה עליונה בהחזקה צרה (V-grip)":["Close grip lat pulldown",["התחל בתלייה עם שכמות מורמות, ואז הורד אותן לפני המשיכה","משוך את המרפקים למטה וקרוב לגוף, חזה לכיוון הידית","הטיית גו קלה אחורה בלבד, בלי תנופה","שליטה בעלייה – מתיחה מלאה של הגב בחלק העליון"]],
+"Face pull":["Face pull",["כבל בגובה הפנים, חבל עם שתי ידיות","משוך לכיוון המצח/העיניים, מרפקים גבוהים ורחבים","סיבוב חיצוני של הכתפיים בסוף התנועה וכיווץ שכמות","משקל קל ושליטה – תרגיל לבריאות הכתף ולגב עליון"]],
+"לחיצת חזה בשיפוע (משקולות)":["Incline dumbbell press",["ספסל בשיפוע 30°–45° בלבד (גבוה מזה מעביר לכתפיים)","שכמות מכווצות ונעולות לאחור ולמטה לאורך כל הסט","מרפקים ב-45°–60° מהגוף, לא פתוחים ל-90°","הורדה איטית (2–3 שניות) עד מתיחה בחזה, דחיפה בפיצוץ"]],
+"לחיצת חזה שטוחה (מוט/מכונה)":["Barbell bench press",["עיקול קל בגב התחתון, רגליים יציבות על הרצפה","המוט יורד לקו הפטמות, אמות ידיים אנכיות","שכמות צמודות לספסל, לא להרים את הישבן","בסטים כבדים השתמש בבן זוג/מתקן בטיחות"]],
+"פרפר בכבל / Pec deck":["Cable chest fly",["מרפק כפוף קלות וקבוע – תנועה מהכתף בלבד","מתיחה מלאה בחזה בפתיחה, כיווץ חזק של שנייה בסגירה","משקל קל-בינוני: זה תרגיל בידוד, לא כוח"]],
+"מתח (או משיכה עליונה רחבה)":["Pull-up",["התחל מתלייה מלאה, שכמות יורדות לפני המשיכה","משוך את המרפקים למטה לכיוון הכיסים, חזה לכיוון המוט","בלי תנופה; הורדה מבוקרת","כשעוברים 10 חזרות – הוסף משקל על חגורה"]],
+"חתירה בתמיכת חזה / כבל":["Chest supported row",["חזה צמוד לספסל – מבטל רמאות מגב תחתון","משוך מרפקים אחורה, כיווץ שכמות בסוף התנועה","לא לעגל את הכתפיים קדימה בהורדה","שנייה עצירה בכיווץ"]],
+"סקוואט":["Barbell back squat",["רגליים ברוחב כתפיים, כפות מעט החוצה","נשימה עמוקה, בטן מתוחה, גב ניטרלי","ברכיים עוקבות אחרי כיוון האצבעות","עומק לפחות עד מקביל; עלייה דרך כל כף הרגל","בסטים כבדים – מתקן בטיחות"]],
+"דדליפט רומני":["Romanian deadlift",["ברכיים כפופות מעט וקבועות; התנועה מהירכיים אחורה","המוט קרוב לרגליים לאורך כל הדרך","מורידים עד מתיחה חזקה בירך האחורית (בערך מתחת לברך)","גב ישר לחלוטין; כתפיים לא מעוגלות"]],
+"לאנג'ים בולגרי / מכבש רגליים":["Bulgarian split squat",["רגל אחורית על ספסל, פוסעים קדימה מספיק","גו מעט נוטה קדימה = יותר ישבן; זקוף = יותר רבע ראשי","ברך קדמית יציבה, לא קורסת פנימה","במכבש: אל תנעל ברכיים למעלה"]],
+"כפיפת ברך שוכב":["Lying leg curl",["ירכיים צמודות לספסל","הורדה איטית 3 שניות – החלק השלילי חשוב","לא להרים את הישבן מהספסל"]],
+"תאומים בעמידה":["Standing calf raise",["טווח מלא: מתיחה עמוקה למטה וגבהות מלאה למעלה","עצירה של שנייה בתחתית ובעליון","בלי קפיצות – תנועה איטית"]],
+"כפיפת בטן בכבל":["Cable crunch",["כופפים את עמוד השדרה (עיגול), לא את הירכיים","מרפקים לכיוון הברכיים, נשיפה בכיווץ","הירכיים נשארות במקום"]],
+"לחיצת כתפיים (משקולות)":["Seated dumbbell shoulder press",["ישיבה עם משענת, בטן מתוחה","מרפקים מעט לפנים (לא ישר בצדדים)","הורדה עד גובה האוזניים/מקביל","אל תקמר את הגב התחתון"]],
+"הרמות צד בכבל / משקולות":["Cable lateral raise",["הובל עם המרפק, לא עם כף היד","הרם עד גובה כתף בלבד, מעט הטיית גו קדימה","משקל קל; שליטה מלאה בהורדה","כתף אמצעית מגיבה היטב לנפח גבוה (12–20)"]],
+"כתף אחורית (Reverse fly)":["Reverse pec deck fly",["תנועה רחבה לצדדים, מרפקים מעט כפופים","אל תמשוך עם הגב – הכתף האחורית מובילה","משקל קל ושליטה; חשוב גם לבריאות הכתף"]],
+"דו-ראשי בשיפוע (משקולות)":["Incline dumbbell curl",["ספסל בשיפוע 45°–60°, זרועות תלויות אחורה","מתיחה מלאה בתחתית – זה מה שמבדיל את התרגיל","מרפקים קבועים, בלי נדנוד של הגו"]],
+"תלת-ראשי מעל הראש (כבל/משקולת)":["Overhead triceps extension",["מרפקים מצביעים קדימה ונשארים צמודים לראש","מתיחה מלאה מאחורי הראש, פשיטה מלאה למעלה","הראש הארוך מספק את מרבית נפח הזרוע"]],
+"פטישים":["Dumbbell hammer curl",["אחיזה ניטרלית (אגודלים למעלה)","מרפקים צמודים לגוף, בלי נדנוד","הורדה איטית"]],
+"פשיטת מרפק בכבל":["Cable triceps pushdown",["מרפקים צמודים לצלעות ולא זזים","פשיטה מלאה וכיווץ של שנייה למטה","גו זקוף, בלי להישען על הכבל"]]};
+const KEY="workoutLog_v1";
+let log=JSON.parse(localStorage.getItem(KEY)||"[]");
+let tab="A";
+const save=()=>localStorage.setItem(KEY,JSON.stringify(log));
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);};
+
+function history(ex){return log.filter(e=>e.ex===ex).sort((a,b)=>a.date<b.date?-1:1);}
+function topW(e){return Math.max(...e.sets.map(s=>s.w));}
+function suggest(name,lo,hi){
+  const h=history(name).filter(e=>e.date<curDate); if(!h.length) return {t:"אין היסטוריה – התחל במשקל שמאפשר "+lo+"–"+hi+" חזרות עם 1–2 בנשימה.",w:false};
+  const last=h[h.length-1], w=topW(last);
+  const top=last.sets.filter(s=>s.w===w);
+  const minR=Math.min(...top.map(s=>s.r));
+  // stagnation: same top weight and no rep improvement for 3 sessions
+  const rec=h.slice(-3);
+  const stuck=rec.length===3&&rec.every(e=>topW(e)===w)&&
+    rec.map(e=>e.sets.reduce((a,s)=>a+s.r,0)).every((v,i,a)=>v<=a[0]);
+  if(stuck) return {t:`תקיעות: 3 אימונים ב-${w} ק"ג ללא שיפור. נסה ירידה של ~10% (${(w*0.9).toFixed(1)} ק"ג) והתקדמות מחדש, או החלף וריאציה.`,w:true};
+  if(minR>=hi) return {t:`הגעת לטווח העליון ב-${w} ק"ג → העלה ל-${(w+2.5).toFixed(1)} ק"ג והתחל מ-${lo} חזרות.`,w:false};
+  if(minR<lo) return {t:`בסט האחרון: ${minR} חזרות ב-${w} ק"ג. הישאר באותו משקל, כוון לפחות ${lo} חזרות בכל סט.`,w:false};
+  return {t:`הישאר ב-${w} ק"ג והוסף חזרה בסט (כוון ל-${Math.min(minR+1,hi)}+ בכל סט עד ${hi}).`,w:false};
+}
+function lastText(name){
+  const h=history(name).filter(e=>e.date<curDate); if(!h.length) return "";
+  const l=h[h.length-1];
+  return `פעם קודמת (${l.date}): `+l.sets.map(s=>s.w+"×"+s.r).join(" | ");
+}
+
+const VIDS={"Close grip lat pulldown":"jXRxMJhOCc0","Face pull":"IeOqdw9WI90","Incline dumbbell press":"8fXfwG4ftaQ","Barbell bench press":"hWbUlkb5Ms4","Cable chest fly":"I-Ue34qLxc4","Pull-up":"eGo4IYlbE5g","Chest supported row":"ro2vfHfD0DQ","Barbell back squat":"dW3zj79xfrc","Romanian deadlift":"5rIqP63yWFg","Bulgarian split squat":"or1frhkjBDc","Lying leg curl":"lGNeJsdqJwg","Standing calf raise":"baEXLy09Ncc","Cable crunch":"dkGwcfo9zto","Seated dumbbell shoulder press":"k6tzKisR3NY","Cable lateral raise":"f_OGBg2KxgY","Reverse pec deck fly":"-TKqxK7-ehc","Incline dumbbell curl":"uCUaRFlA9vE","Overhead triceps extension":"9Ark9S11uXw","Dumbbell hammer curl":"Hy5L3-QJETc","Cable triceps pushdown":"1FjkhpZsaxc"};
+function showVid(btn,id){btn.outerHTML=`<iframe width="100%" height="260" src="https://www.youtube.com/embed/${id}" allowfullscreen style="border:0;border-radius:6px;margin-top:6px"></iframe>`;}
+function cueHtml(n){
+  const c=CUES[n]; if(!c) return "";
+  const q=encodeURIComponent(c[0]), v=VIDS[c[0]];
+  return `<ul class="cues">${c[1].map(t=>`<li>${t}</li>`).join("")}</ul>
+   ${v?`<button class="sm" onclick="showVid(this,'${v}')">▶ צפה בהדגמה</button> ·`:""}
+   <a target="_blank" href="https://www.youtube.com/results?search_query=${q}+proper+form">עוד סרטונים</a> ·
+   <a target="_blank" href="https://www.google.com/search?tbm=isch&q=${q}+exercise">🖼 תמונות</a>`;
+}
+function render(){
+  const tabs=document.getElementById("tabs");
+  tabs.innerHTML=[...Object.keys(PLAN).map(k=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${PLAN[k].name}</button>`),
+   `<button class="${tab==='N'?'on':''}" onclick="tab='N';render()">🍽 תזונה</button>`,
+   `<button class="${tab==='W'?'on':''}" onclick="tab='W';render()">סיכום שבועי</button>`,
+   `<button class="${tab==='H'?'on':''}" onclick="tab='H';render()">היסטוריה</button>`,
+   `<button class="${tab==='I'?'on':''}" onclick="tab='I';render()">עקרונות ותכנית 12 שבועות</button>`].join("");
+  const m=document.getElementById("main");
+  if(tab==="N") return renderNutrition(m);
+  if(tab==="W") return renderWeek(m);
+  if(tab==="H") return renderHistory(m);
+  if(tab==="I") return renderInfo(m);
+  const p=PLAN[tab];
+  let h=`<p>תאריך: <input type="date" id="date" class="sm" value="${curDate}" onchange="curDate=this.value;render()"></p>`;
+  p.ex.forEach(([n,s,lo,hi,note],i)=>{
+    const sg=suggest(n,lo,hi);
+    h+=`<div class="ex"><h3>${n}</h3>
+     <div class="meta">${s} סטים × ${lo}–${hi} חזרות · ${note}</div>
+     <div class="meta">${lastText(n)}</div>
+     <details><summary>דגשים והמחשה</summary>${cueHtml(n)}</details>
+     <div class="sug ${sg.w?'warn':''}">${sg.t}</div>
+     <div class="sets">${Array.from({length:s},(_,j)=>{
+       const cur=(log.find(e=>e.date===curDate&&e.ex===n)||{}).sets||[], pv=prevSets(n,curDate)[j];
+       return `<div class="set">סט ${j+1}
+       <input type="number" step="0.5" placeholder="${pv?pv.w:'ק&quot;ג'}" value="${cur[j]?cur[j].w:''}" id="w${i}_${j}">
+       <input type="number" placeholder="${pv?pv.r:'חזרות'}" value="${cur[j]?cur[j].r:''}" id="r${i}_${j}"></div>`}).join("")}</div>
+     <button class="sm" onclick="copyPrev(${i})">העתק מהאימון הקודם</button></div>`;
+  });
+  h+=`<button class="save" onclick="saveDay()">שמור אימון</button>`;
+  m.innerHTML=h;
+}
+let curDate=today();
+function prevSets(name,d){const h=history(name).filter(e=>e.date<d);return h.length?h[h.length-1].sets:[];}
+function copyPrev(i){
+  const [name,s]=PLAN[tab].ex[i], p=prevSets(name,curDate);
+  for(let j=0;j<s;j++){const pv=p[j]||p[p.length-1]; if(!pv) continue;
+    document.getElementById(`w${i}_${j}`).value=pv.w; document.getElementById(`r${i}_${j}`).value=pv.r;}
+}
+function weekStart(d){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()-x.getDay());return x.toISOString().slice(0,10);}
+let wkRef=today();
+function renderWeek(m){
+  const ws=weekStart(wkRef), pw=weekStart(new Date(new Date(ws).getTime()-7*864e5).toISOString().slice(0,10));
+  const inW=(e,w)=>weekStart(e.date)===w;
+  let h=`<p>שבוע שמתחיל ב-<b>${ws}</b> · <button class="sm" onclick="wkRef=new Date(new Date('${ws}').getTime()-7*864e5).toISOString().slice(0,10);render()">◀ שבוע קודם</button>
+   <button class="sm" onclick="wkRef=new Date(new Date('${ws}').getTime()+7*864e5).toISOString().slice(0,10);render()">שבוע הבא ▶</button></p>`;
+  Object.keys(PLAN).forEach(k=>{
+    h+=`<h3>${PLAN[k].name}</h3><table><tr><th>תרגיל</th><th>השבוע (ק"ג×חזרות)</th><th>שבוע קודם</th><th>שינוי</th></tr>`;
+    PLAN[k].ex.forEach(([n])=>{
+      const a=log.filter(e=>e.ex===n&&inW(e,ws)).sort((x,y)=>x.date<y.date?-1:1).pop();
+      const b=log.filter(e=>e.ex===n&&inW(e,pw)).sort((x,y)=>x.date<y.date?-1:1).pop();
+      const f=e=>e?e.sets.map(s=>s.w+"×"+s.r).join(" | "):"–";
+      let d="–";
+      if(a&&b){const dw=topW(a)-topW(b), dr=a.sets.reduce((t,s)=>t+s.r,0)-b.sets.reduce((t,s)=>t+s.r,0);
+        d=dw>0?`▲ +${dw} ק"ג`:dw<0?`▼ ${dw} ק"ג`:dr>0?`▲ +${dr} חזרות`:dr<0?`▼ ${dr} חזרות`:"ללא שינוי";}
+      h+=`<tr><td>${n}</td><td>${f(a)}</td><td>${f(b)}</td><td>${d}</td></tr>`;});
+    h+=`</table>`;});
+  m.innerHTML=h;
+}
+function saveDay(){
+  const d=document.getElementById("date").value||today(); let n=0;
+  PLAN[tab].ex.forEach(([name,s],i)=>{
+    const sets=[];
+    for(let j=0;j<s;j++){
+      const w=parseFloat(document.getElementById(`w${i}_${j}`).value), r=parseInt(document.getElementById(`r${i}_${j}`).value);
+      if(!isNaN(w)&&!isNaN(r)) sets.push({w,r});
+    }
+    if(sets.length){log=log.filter(e=>!(e.date===d&&e.ex===name));log.push({date:d,day:tab,ex:name,sets});n++;}
+  });
+  save(); alert(n?`נשמרו ${n} תרגילים`:"לא הוזנו נתונים"); render();
+}
+function renderHistory(m){
+  const names=[...new Set(Object.values(PLAN).flatMap(p=>p.ex.map(e=>e[0])))];
+  m.innerHTML=`<p>תרגיל: <select id="hx" onchange="showH()">${names.map(n=>`<option>${n}</option>`).join("")}</select></p><div id="hout"></div>`;
+  showH();
+}
+function showH(){
+  const n=document.getElementById("hx").value, h=history(n).reverse();
+  document.getElementById("hout").innerHTML=h.length?`<table><tr><th>תאריך</th><th>סטים (ק"ג×חזרות)</th><th>משקל מוביל</th><th></th></tr>`+
+   h.map(e=>`<tr><td>${e.date}</td><td>${e.sets.map(s=>s.w+"×"+s.r).join(" | ")}</td><td>${topW(e)}</td><td><button onclick="del('${e.date}','${n}')">מחק</button></td></tr>`).join("")+`</table>`:"אין נתונים עדיין.";
+}
+function del(d,n){log=log.filter(e=>!(e.date===d&&e.ex===n));save();showH();}
+function nutProf(){return JSON.parse(localStorage.getItem("nutProfile")||'{"sex":"m","act":1.55,"mode":"recomp","meals":4}');}
+function setNut(k,v){const p=nutProf();p[k]=(k==="sex"||k==="mode")?v:parseFloat(v);localStorage.setItem("nutProfile",JSON.stringify(p));renderNutrition(document.getElementById("main"));}
+function addBW(){const v=parseFloat(document.getElementById("bw").value),d=document.getElementById("bwd").value||today();if(isNaN(v))return;
+  const l=JSON.parse(localStorage.getItem("nutWeights")||"[]").filter(e=>e.date!==d);l.push({date:d,w:v});l.sort((a,b)=>a.date<b.date?-1:1);
+  localStorage.setItem("nutWeights",JSON.stringify(l));renderNutrition(document.getElementById("main"));}
+function delBW(d){localStorage.setItem("nutWeights",JSON.stringify(JSON.parse(localStorage.getItem("nutWeights")||"[]").filter(e=>e.date!==d)));renderNutrition(document.getElementById("main"));}
+function renderNutrition(m){
+  const p=nutProf(), W=JSON.parse(localStorage.getItem("nutWeights")||"[]");
+  const MODES={recomp:["חיטוב והעלאת מסה (ריקומפ)",1.0,2.0,"סביב קלוריות תחזוקה: מתאים למי שמתאמן כשנה ורוצה להוריד אחוזי שומן תוך שמירה על שריר ושיפור כוח."],
+    cut:["הורדת שומן עדינה",0.85,2.2,"גרעון של כ-15%: ירידה של 0.3–0.5 ק\"ג בשבוע. חלבון גבוה לשמירה על השריר."],
+    lean:["מסה נקייה",1.08,1.9,"עודף קטן של כ-8%: עלייה איטית עם מינימום שומן."]};
+  const md=MODES[p.mode]||MODES.recomp;
+  let res="";
+  if(p.age&&p.height&&p.weight){
+    const bmr=10*p.weight+6.25*p.height-5*p.age+(p.sex==="m"?5:-161), tdee=bmr*p.act, kc=Math.round(tdee*md[1]/10)*10;
+    const pr=Math.round(p.weight*md[2]), fat=Math.round(p.weight*0.9), carb=Math.max(0,Math.round((kc-pr*4-fat*9)/4)), n=p.meals||4;
+    res=`<div class="ex"><h3>היעד היומי שלך</h3>
+    <table><tr><th>קלוריות</th><th>חלבון</th><th>פחמימות</th><th>שומן</th></tr>
+    <tr><td><b>${kc}</b></td><td>${pr} ג'</td><td>${carb} ג'</td><td>${fat} ג'</td></tr></table>
+    <p class="note">תחזוקה משוערת: ${Math.round(tdee/10)*10} קק"ל · לכל אחת מ-${n} ארוחות: כ-${Math.round(pr/n)} ג' חלבון, ${Math.round(carb/n)} ג' פחמימות, ${Math.round(fat/n)} ג' שומן · מים: כ-${(p.weight*0.035).toFixed(1)} ליטר ביום.</p>
+    <p class="note">${md[3]} אלה הערכות; יש לכוון לפי השינוי במשקל בפועל (ראה למטה).</p></div>`;
+  }
+  const last=W.slice(-7), prev=W.slice(-14,-7), avg=a=>a.reduce((t,e)=>t+e.w,0)/a.length;
+  let fb="הזן משקל גוף 3–4 פעמים בשבוע (בבוקר, אחרי שירותים, לפני אכילה). אחרי שבועיים תקבל כוונון.";
+  if(last.length>=3&&prev.length>=3){const d=avg(last)-avg(prev);
+    const t=p.mode==="cut"?[-0.7,-0.2]:p.mode==="lean"?[0.1,0.4]:[-0.3,0.2];
+    fb=`שינוי בממוצע השבועי: <b>${d>0?"+":""}${d.toFixed(2)} ק"ג</b>. `+(d>t[1]?"עולה מהר מהיעד – הפחת כ-100–150 קק\"ל (בעיקר פחמימות/שומן).":d<t[0]?"יורד מהר מהיעד – הוסף כ-100–150 קק\"ל, בעיקר פחמימות סביב האימון.":"בטווח היעד – המשך כך.");}
+  const sel=(k,opts)=>`<select class="sm" onchange="setNut('${k}',this.value)">${opts.map(o=>`<option value="${o[0]}" ${String(p[k])===String(o[0])?"selected":""}>${o[1]}</option>`).join("")}</select>`;
+  const num=(k,ph)=>`<input type="number" class="sm" style="width:80px" placeholder="${ph}" value="${p[k]||""}" onchange="setNut('${k}',this.value)">`;
+  m.innerHTML=`
+  <div class="ex"><h3>הפרופיל שלי</h3>
+   <p class="note">מין ${sel("sex",[["m","גבר"],["f","אישה"]])} · גיל ${num("age","שנים")} · גובה ${num("height",'ס"מ')} · משקל ${num("weight",'ק"ג')}</p>
+   <p class="note">פעילות ${sel("act",[[1.375,"קלה (3 אימונים + עבודה יושבת)"],[1.55,"בינונית (3 אימונים + יום פעיל)"],[1.725,"גבוהה (עבודה פיזית/הרבה צעדים)"]])}</p>
+   <p class="note">מטרה ${sel("mode",Object.keys(MODES).map(k=>[k,MODES[k][0]]))} · ארוחות ביום ${sel("meals",[[3,3],[4,4],[5,5]])}</p></div>
+  ${res}
+  <div class="ex"><h3>מעקב משקל גוף</h3>
+   <p><input type="date" id="bwd" class="sm" value="${today()}"> <input type="number" step="0.1" id="bw" class="sm" placeholder='ק"ג'> <button class="sm" onclick="addBW()">הוסף</button></p>
+   <div class="sug">${fb}</div>
+   ${W.length?`<table><tr><th>תאריך</th><th>משקל</th><th></th></tr>${W.slice(-10).reverse().map(e=>`<tr><td>${e.date}</td><td>${e.w}</td><td><button class="sm" onclick="delBW('${e.date}')">מחק</button></td></tr>`).join("")}</table>`:""}</div>
+  <div class="ex"><h3>מבנה ארוחה איכותית (צלחת)</h3><ul class="cues">
+   <li><b>חלבון (כפות יד אחת-שתיים):</b> חזה עוף/הודו, דג (סלמון, טונה, לברק), ביצים, גבינה לבנה/קוטג' 3%, יוגורט יווני, בשר בקר רזה, טופו/טמפה/עדשים.</li>
+   <li><b>פחמימות מורכבות (אגרוף אחד):</b> שיבולת שועל, אורז מלא/בסמטי, בטטה, תפוחי אדמה, קינואה, לחם מקמח מלא/שיפון, קטניות, פירות.</li>
+   <li><b>ירקות (חצי צלחת):</b> מגוון צבעים בכל ארוחה עיקרית – סיבים, שובע וויטמינים.</li>
+   <li><b>שומנים בריאים (אגודל):</b> שמן זית, אבוקדו, טחינה, אגוזים, שקדים, דגים שמנים.</li></ul></div>
+  <div class="ex"><h3>תזמון סביב האימון</h3><ul class="cues">
+   <li><b>1.5–3 שעות לפני:</b> ארוחה עם חלבון ופחמימה מורכבת, מעט שומן (למשל אורז + עוף + ירקות).</li>
+   <li><b>עד שעתיים אחרי:</b> 30–40 ג' חלבון + פחמימה (למשל טונה/ביצים עם לחם ופרי, או יוגורט עם גרנולה ופרי).</li>
+   <li>רוב הפחמימות היומיות עדיף לקרב לשעות האימון, ואת השומנים לארוחות האחרות.</li>
+   <li>חלבון מפוזר שווה על פני היום עדיף על ארוחה אחת גדולה.</li></ul></div>
+  <div class="ex"><h3>דוגמת יום (4 ארוחות)</h3><table>
+   <tr><th>ארוחה</th><th>דוגמה</th></tr>
+   <tr><td>בוקר</td><td>3 ביצים + לחם מלא + ירקות + פרי, או יוגורט יווני עם שיבולת שועל ואגוזים</td></tr>
+   <tr><td>צהריים (לפני אימון)</td><td>חזה עוף/דג + אורז או בטטה + סלט גדול עם שמן זית</td></tr>
+   <tr><td>אחרי אימון</td><td>קוטג'/טונה/שייק חלבון + פרי + פחמימה (לחם/אורז)</td></tr>
+   <tr><td>ערב</td><td>סלמון או בקר רזה + ירקות מבושלים + קטניות או תפוח אדמה</td></tr>
+   <tr><td>נשנוש (לפי צורך)</td><td>יוגורט חלבון, פרי ושקדים, גבינה לבנה עם ירקות</td></tr></table></div>
+  <div class="ex"><h3>דגשים להורדת שומן תוך שמירה על שריר</h3><ul class="cues">
+   <li>חלבון בכל ארוחה, והעדפה למזון מלא על פני מעובד (בערך 80% מהקלוריות).</li>
+   <li>הגבל משקאות ממותקים, אלכוהול, מאפים, ממתקים ומזון מטוגן – אלה "קלוריות נסתרות".</li>
+   <li>שמן, טחינה ואגוזים מדדו בכפות: קל להוסיף 300 קק"ל בלי לשים לב.</li>
+   <li>אל תקצץ בחדות: ירידה מהירה בקלוריות פוגעת בכוח ובשריר.</li>
+   <li>6–10 אלף צעדים ביום מוסיפים הוצאה קלורית בלי לפגוע בהתאוששות.</li>
+   <li>שינה 7–8 שעות: חוסר שינה מגדיל תיאבון ופוגע בבניית שריר.</li>
+   <li>ארוחה "חופשית" אחת בשבוע בסדר – עקביות של 90% חשובה יותר ממושלמות.</li>
+   <li>שקול משקל גוף, היקף מותניים ותמונה אחת לשבועיים – לא רק משקל.</li></ul>
+   <p class="note">המידע כללי ואינו ייעוץ תזונתי אישי. עם מצב רפואי, רגישויות או הפרעות אכילה – יש להתייעץ עם דיאטן/ית קליני/ת.</p></div>`;
+}
+function renderInfo(m){
+  const sd=localStorage.getItem("startDate")||"";
+  let wk=null;
+  if(sd){wk=Math.floor((Date.now()-new Date(sd))/(7*864e5))+1;}
+  const phases=[[1,4,"בסיס","שיפור טכניקה, מציאת משקלי עבודה, בניית עומסים בהדרגה."],
+   [5,8,"העלאת עומס ונפח","התקדמות כפולה עקבית; אפשר להוסיף סט בתרגילים המובילים. שבוע 6 – דילואוד."],
+   [9,11,"שיא עומסים","דחיפה למשקלים וחזרות שיא; הסט האחרון קרוב לכשל."],
+   [12,12,"דילואוד והערכה","חצי נפח, ואז מדידה: משקל גוף, היקפים ועליית כוח."]];
+  const cur=wk?phases.find(p=>wk>=p[0]&&wk<=p[1]):null;
+  m.innerHTML=`
+  <div class="ex"><h3>עקרונות להצלחה</h3><ul class="cues">
+   <li><b>עומס פרוגרסיבי:</b> בכל שבוע נסה להוסיף חזרה או 2.5 ק"ג בתרגילים הגדולים.</li>
+   <li><b>קרוב לכשל:</b> הסט האחרון בכל תרגיל ב-1–2 חזרות לפני כשל.</li>
+   <li><b>מנוחה:</b> 2–3 דקות בתרגילים מורכבים, 60–90 שניות בבידוד.</li>
+   <li><b>תזונה:</b> עודף של 250–400 קק"ל, חלבון 1.6–2.2 גרם לק"ג, עלייה של 0.25–0.5 ק"ג בשבוע.</li>
+   <li><b>שינה:</b> 7–8 שעות.</li>
+   <li><b>דילואוד:</b> שבוע קל (חצי נפח) כל 6–8 שבועות.</li>
+   <li><b>חימום:</b> 5–10 דקות + סטים מחממים בתרגיל הראשון.</li></ul></div>
+  <div class="ex"><h3>חלוקה ל-12 שבועות</h3>
+   <p class="note">תאריך תחילת מחזור: <input type="date" class="sm" value="${sd}" onchange="localStorage.setItem('startDate',this.value);render()">
+   ${wk?`· אתה בשבוע <b>${wk}</b>${cur?" – "+cur[2]:""}`:""}</p>
+   <table><tr><th>שבועות</th><th>שלב</th><th>מה עושים</th></tr>
+   ${phases.map(p=>`<tr style="${cur===p?'background:#e3f2e3;font-weight:bold':''}"><td>${p[0]===p[1]?p[0]:p[0]+"–"+p[1]}</td><td>${p[2]}</td><td>${p[3]}</td></tr>`).join("")}</table></div>
+  <div class="ex"><h3>שיטת ההתקדמות</h3>
+  <p class="note">התקדמות כפולה: עובדים בטווח חזרות. כשכל הסטים מגיעים לטווח העליון, מעלים 2.5 ק"ג וחוזרים לחלק התחתון. אחרי 3 אימונים ללא שיפור האפליקציה תציע ירידה של 10% או החלפה.</p>
+  <p class="note">הנתונים נשמרים בדפדפן במחשב הזה. לגיבוי או מעבר מכשיר – ייצא/ייבא:</p>
+  <button onclick="exp()">ייצוא גיבוי</button> <input type="file" id="imp" onchange="imp(event)"></div>`;
+}
+function exp(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(log)],{type:"application/json"}));a.download="workout-backup.json";a.click();}
+function imp(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{log=JSON.parse(r.result);save();alert("יובא בהצלחה");render();}catch{alert("קובץ לא תקין");}};r.readAsText(f);}
+render();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
